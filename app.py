@@ -179,7 +179,31 @@ def load_actions(path):
             "Observations / indicateur de suivi"]
     df = df.iloc[:, :len(cols)]
     df.columns = cols
-    df = df[df["ID"].notna() & df["ID"].astype(str).str.startswith("P-")]
+    df = df[df["ID"].notna() & df["ID"].astype(str).str.startswith("P-")].copy()
+
+    # Mise à jour des libellés P-03 et P-06 selon la version finalisée du mémoire
+    p03_mask = df["ID"].astype(str).str.strip() == "P-03"
+    if p03_mask.any():
+        df.loc[
+            p03_mask & (df["Cause / axe d'amélioration"].astype(str).str.strip() == "Organisation des phases mobiles"),
+            "Cause / axe d'amélioration"
+        ] = "Attentes liées à la disponibilité des équipements de préparation"
+        df.loc[
+            p03_mask & (df["Observations / indicateur de suivi"].astype(str).str.contains("Faisabilité organisationnelle", na=False)),
+            "Observations / indicateur de suivi"
+        ] = "Temps de préparation et temps d'attente associé"
+
+    p06_mask = df["ID"].astype(str).str.strip() == "P-06"
+    if p06_mask.any():
+        df.loc[
+            p06_mask & (df["Cause / axe d'amélioration"].astype(str).str.strip() == "Suivi des indicateurs de productivité"),
+            "Cause / axe d'amélioration"
+        ] = "Besoin de centralisation et d'exploitation des données temporelles"
+        df.loc[
+            p06_mask & (df["Observations / indicateur de suivi"].astype(str).str.contains("Prototype développé", na=False)),
+            "Observations / indicateur de suivi"
+        ] = "Taux de fiches complètes et délai d'actualisation des indicateurs."
+
     return df
 
 
@@ -893,7 +917,8 @@ elif page == "Comparaison AVANT / APRÈS":
             if "%" in indic or abs(avant_v) < 1:
                 avant_str = f"{avant_v*100:.2f} %"
                 apres_str = f"{apres_v*100:.2f} %"
-                var_str   = f"{var_v*100:.2f} pts"
+                var_pts   = (apres_v - avant_v) * 100
+                var_str   = f"{var_pts:.2f} pts"
             else:
                 avant_str = f"{int(avant_v)} min"
                 apres_str = f"{int(apres_v)} min"
@@ -1118,9 +1143,9 @@ elif page == "Démarche Lean & DMAIC":
     section_title("Les 5 Étapes de la Démarche DMAIC appliquées au laboratoire CQ")
 
     dmaic_steps = [
-        {"lettre": "D", "etape": "Définir", "desc": "Cadrage du projet, cartographie SIPOC/processus, analyse QQOQCCP et charte de projet pour cibler les pertes de productivité."},
+        {"lettre": "D", "etape": "Définir", "desc": "Cadrage du projet, cartographie de processus, analyse QQOQCCP et charte de projet pour cibler les pertes de productivité."},
         {"lettre": "M", "etape": "Mesurer", "desc": "Mise en place des Time Sheets (248 activités), construction du référentiel temporel standard et relevé initial des 22 événements NVA (621 min)."},
-        {"lettre": "A", "etape": "Analyser", "desc": "Classification ABC des pertes, Diagramme de Pareto (80/20), diagrammes d'Ishikawa (5M) pour l'eau, les pannes HPLC et réactifs."},
+        {"lettre": "A", "etape": "Analyser", "desc": "Classification ABC des pertes, diagramme de Pareto, diagrammes d’Ishikawa relatifs à l’indisponibilité de l’eau purifiée, aux événements chromatographiques et à l’indisponibilité des chaînes HPLC, puis évaluation de la criticité par l’AMDEC."},
         {"lettre": "I", "etape": "Innover / Améliorer", "desc": "Définition du plan d'action (P-01 à P-06) : remplacement du système d'eau, chaînes HPLC additionnelles, 5S, prototype de tableau de bord."},
         {"lettre": "C", "etape": "Contrôler", "desc": "Mesure des gains (NVA réduite à 253 min, gain net de 368 min), déploiement de ce tableau de bord interactif pour pérenniser la performance."},
     ]
